@@ -1297,7 +1297,7 @@ export function getStatus(db: Database.Database): StatusInfo {
   const totalSessions = counts.reduce((sum, r) => sum + r.cnt, 0)
   const claudeRow = counts.find((r) => r.name === 'claude')
   const codexRow = counts.find((r) => r.name === 'codex')
-  const geminiRow = counts.find((r) => r.name === 'gemini')
+  const antigravityRow = counts.find((r) => r.name === 'antigravity')
   const opencodeRow = counts.find((r) => r.name === 'opencode')
   const piRow = counts.find((r) => r.name === 'pi')
 
@@ -1306,7 +1306,7 @@ export function getStatus(db: Database.Database): StatusInfo {
     totalSessions,
     claudeSessions: claudeRow?.cnt ?? 0,
     codexSessions: codexRow?.cnt ?? 0,
-    geminiSessions: geminiRow?.cnt ?? 0,
+    antigravitySessions: antigravityRow?.cnt ?? 0,
     opencodeSessions: opencodeRow?.cnt ?? 0,
     piSessions: piRow?.cnt ?? 0,
     lastSyncedAt: lastSync?.last ?? null,

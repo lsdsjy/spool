@@ -6,7 +6,7 @@ describe('getSessionResumeCommandPrefix', () => {
   it('returns the configured CLI prefix for resumable session sources', () => {
     expect(getSessionResumeCommandPrefix('claude')).toBe('claude --resume')
     expect(getSessionResumeCommandPrefix('codex')).toBe('codex fork')
-    expect(getSessionResumeCommandPrefix('gemini')).toBe('gemini --resume')
+    expect(getSessionResumeCommandPrefix('antigravity')).toBe('agy --resume')
     expect(getSessionResumeCommandPrefix('opencode')).toBe('opencode --session')
   })
 
@@ -31,9 +31,9 @@ describe('getSessionResumeCommand', () => {
     )
   })
 
-  it('keeps plain --resume for gemini, which has no fork affordance', () => {
-    expect(getSessionResumeCommand('gemini', '99999999-2222-4333-8444-555555555555')).toBe(
-      "gemini --resume '99999999-2222-4333-8444-555555555555'",
+  it('keeps plain --resume for antigravity, which has no fork affordance', () => {
+    expect(getSessionResumeCommand('antigravity', '99999999-2222-4333-8444-555555555555')).toBe(
+      "agy --resume '99999999-2222-4333-8444-555555555555'",
     )
   })
 

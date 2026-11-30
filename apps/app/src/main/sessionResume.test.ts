@@ -72,15 +72,16 @@ describe('resolveResumeWorkingDirectory', () => {
     ).toBeUndefined()
   })
 
-  it('uses the Gemini project display path when cwd is unavailable', () => {
-    const projectDir = makeTempDir('spool-resume-gemini-')
+  it('uses the Antigravity project display path when cwd is unavailable', () => {
+    const projectDir = makeTempDir('spool-resume-antigravity-')
 
     expect(
       resolveResumeWorkingDirectory({
-        source: 'gemini',
+        source: 'antigravity',
         cwd: '',
         projectDisplayPath: projectDir,
-        filePath: '/Users/test/.gemini/tmp/workspace/chats/session-2026-04-08T00-00-deadbeef.json',
+        filePath:
+          '/Users/test/.gemini/antigravity/brain/11111111-2222-3333-4444-555555555555/.system_generated/logs/transcript.jsonl',
       }),
     ).toBe(projectDir)
 

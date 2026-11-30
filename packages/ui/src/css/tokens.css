@@ -34,7 +34,7 @@
 
   --sp-source-claude: #c26a4e;
   --sp-source-codex: #4a9670;
-  --sp-source-gemini: #5887d0;
+  --sp-source-antigravity: #5887d0;
   --sp-source-opencode: #8a6f3d;
   --sp-source-pi: #a55a7a;
   --sp-connector-github: #555555;
@@ -121,7 +121,7 @@ html[data-theme='dark'] {
 
   --sp-source-claude: #e89a7c;
   --sp-source-codex: #7cc9a2;
-  --sp-source-gemini: #8ab0e5;
+  --sp-source-antigravity: #8ab0e5;
   --sp-source-opencode: #c9a761;
   --sp-source-pi: #d88aaa;
   --sp-connector-github: #999990;

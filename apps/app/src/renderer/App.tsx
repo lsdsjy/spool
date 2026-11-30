@@ -1117,7 +1117,7 @@ export default function App() {
             initialTab={settingsTab}
             claudeCount={status?.claudeSessions ?? null}
             codexCount={status?.codexSessions ?? null}
-            geminiCount={status?.geminiSessions ?? null}
+            antigravityCount={status?.antigravitySessions ?? null}
             opencodeCount={status?.opencodeSessions ?? null}
             piCount={status?.piSessions ?? null}
             themeEditor={themeEditor}
@@ -1378,7 +1378,7 @@ export default function App() {
           initialTab={settingsTab}
           claudeCount={status?.claudeSessions ?? null}
           codexCount={status?.codexSessions ?? null}
-          geminiCount={status?.geminiSessions ?? null}
+          antigravityCount={status?.antigravitySessions ?? null}
           opencodeCount={status?.opencodeSessions ?? null}
           piCount={status?.piSessions ?? null}
           themeEditor={themeEditor}

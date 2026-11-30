@@ -17,10 +17,17 @@ import {
   recomputeMessageCount,
   type UpsertSessionMode,
 } from '../db/queries.js'
+import {
+  ANTIGRAVITY_INDEX_VERSION,
+  extractAntigravitySessionUuid,
+  getAntigravitySummaryDbPath,
+  loadAntigravitySession,
+  loadAntigravitySummaryIndex,
+  type AntigravitySummaryMeta,
+} from '../parsers/antigravity.js'
 import { loadClaudeSession, decodeProjectSlug } from '../parsers/claude.js'
 import { loadCodexSession, loadCodexThreadMeta, CODEX_INDEX_VERSION } from '../parsers/codex.js'
 import type { CodexSubagentRef } from '../parsers/codex.js'
-import { loadGeminiSession } from '../parsers/gemini.js'
 import {
   getOpenCodeSessionIndexedMtime,
   isOpenCodeDatabaseFile,
@@ -81,6 +88,16 @@ export class Syncer {
   private codexSubagentsByParent: Map<string, CodexSubagentRef[]> = new Map()
   /** Thread id per rollout file, so a root can look up its children by id. */
   private codexThreadIdByPath: Map<string, string> = new Map()
+  /** Cached Antigravity conversation_summaries.db metadata keyed by summary DB path. */
+  private antigravitySummaryByDb: Map<string, Map<string, AntigravitySummaryMeta>> = new Map()
+
+  private antigravitySummaryForFile(filePath: string): AntigravitySummaryMeta | null | undefined {
+    const dbPath = getAntigravitySummaryDbPath(filePath)
+    if (!dbPath) return null
+    const index = this.antigravitySummaryByDb.get(dbPath)
+    if (!index) return undefined
+    return index.get(extractAntigravitySessionUuid(filePath)) ?? null
+  }
 
   constructor(
     db: Database.Database,
@@ -96,7 +113,7 @@ export class Syncer {
     const seenPaths = new Set<string>()
     const files: Array<{ path: string; source: SessionSource }> = []
 
-    for (const source of ['claude', 'codex', 'gemini', 'opencode', 'pi'] as const) {
+    for (const source of ['claude', 'codex', 'antigravity', 'opencode', 'pi'] as const) {
       for (const dir of getSessionRoots(source)) {
         try {
           addUniqueFiles(files, seenPaths, collectSessionFiles(dir, source))
@@ -113,6 +130,7 @@ export class Syncer {
     const codexThreads = buildCodexThreadIndex(files)
     this.codexSubagentsByParent = codexThreads.subagentsByParent
     this.codexThreadIdByPath = codexThreads.threadIdByPath
+    this.antigravitySummaryByDb = loadAntigravitySummaryIndexes(files)
 
     const pendingFiles = files.flatMap((f) => {
       const existing = knownMtimes.get(f.path)
@@ -229,11 +247,7 @@ export class Syncer {
    *       raw value re-enter the DB — exactly the regression that
    *       motivated this work. The purge protection requires that we
    *       NOT chase content drift on uuid-matched messages. */
-  private classifySync(
-    sessionUuid: string,
-    parsed: ParsedMessage[],
-    source: SessionSource,
-  ): UpsertSessionMode {
+  private classifySync(sessionUuid: string, parsed: ParsedMessage[]): UpsertSessionMode {
     // One join'd query — covers "session row missing", "session row
     // exists with no messages", and the leading-uuid / total-row
     // signals all at once. See getMessageSnapshot for the rationale.
@@ -242,16 +256,6 @@ export class Syncer {
     if (parsed.length === 0) return 'rewrite'
     if (parsed.length < snapshot.total) return 'rewrite'
     if (parsed[0]!.uuid !== snapshot.firstUuid) return 'rewrite'
-    // Gemini's JSONL replay can drop mid-stream messages ($rewindTo) while
-    // new turns keep parsed.length >= total, so head+count alone misclassifies
-    // a rewound session as append and strands the dropped rows (with colliding
-    // seq values). Pure append requires the parsed message at the stored tail
-    // position to still be the stored tail. Gemini-only: claude parses emit
-    // duplicate uuids (tool-use shadow records) that the DB dedupes, so
-    // parsed[total-1] doesn't align with stored rows there.
-    if (source === 'gemini' && parsed[snapshot.total - 1]!.uuid !== snapshot.lastUuid) {
-      return 'rewrite'
-    }
     return 'append'
   }
 
@@ -321,8 +325,10 @@ export class Syncer {
           ? loadClaudeSession(filePath)
           : source === 'codex'
             ? loadCodexSession(filePath, { subagents: this.codexSubagentsForFile(filePath) })
-            : source === 'gemini'
-              ? loadGeminiSession(filePath)
+            : source === 'antigravity'
+              ? loadAntigravitySession(filePath, {
+                  summaryMeta: this.antigravitySummaryForFile(filePath),
+                })
               : source === 'pi'
                 ? loadPiSession(filePath)
                 : loadOpenCodeSession(filePath)
@@ -394,9 +400,7 @@ export class Syncer {
       // purge, dismiss) on this session will be rebuilt from source.
       const mode: UpsertSessionMode =
         force ??
-        (versionChanged
-          ? 'rewrite'
-          : this.classifySync(parsed.sessionUuid, parsed.messages, source))
+        (versionChanged ? 'rewrite' : this.classifySync(parsed.sessionUuid, parsed.messages))
 
       let committedSessionId: number | null = null
       let insertedCount = 0
@@ -605,9 +609,7 @@ function getIndexedMtime(filePath: string, source: SessionSource): string {
 
 function getIndexVersion(source: SessionSource): string {
   if (source === 'codex') return CODEX_INDEX_VERSION
-  // v2: <session_context> stripping + JSONL support — force re-derivation of
-  // contentText/titles for sessions indexed before the format change.
-  if (source === 'gemini') return 'gemini-v2-session-search-fts'
+  if (source === 'antigravity') return ANTIGRAVITY_INDEX_VERSION
   if (source === 'opencode') return OPENCODE_INDEX_VERSION
   if (source === 'pi') return PI_INDEX_VERSION
   return 'claude-v3-session-search-fts'
@@ -621,6 +623,26 @@ function collectSessionFiles(
     const dbPath = join(dir, 'opencode.db')
     if (!existsSync(dbPath)) return []
     return listOpenCodeSessionFilePaths(dbPath).map((path) => ({ path, source }))
+  }
+
+  if (source === 'antigravity') {
+    // Antigravity transcripts live at <root>/<uuid>/.system_generated/logs/transcript.jsonl.
+    // Probing that exact path avoids descending into per-step scratch/chunk directories.
+    let entries: import('node:fs').Dirent<string>[]
+    try {
+      entries = readdirSync(dir, { withFileTypes: true, encoding: 'utf8' })
+    } catch {
+      return []
+    }
+    const results: Array<{ path: string; source: SessionSource }> = []
+    for (const entry of entries) {
+      if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+      const transcriptPath = join(dir, entry.name, '.system_generated', 'logs', 'transcript.jsonl')
+      if (existsSync(transcriptPath)) {
+        results.push({ path: transcriptPath, source })
+      }
+    }
+    return results
   }
 
   const results: Array<{ path: string; source: SessionSource }> = []
@@ -643,7 +665,6 @@ function walkDir(
   for (const entry of entries) {
     const fullPath = join(dir, entry.name)
     if (entry.isDirectory()) {
-      if (source === 'gemini' && !shouldTraverseGeminiDir(dir, fullPath, entry.name)) continue
       // For claude and pi, session files only live at <root>/<slug>/<uuid>.jsonl.
       // Anything deeper is subagent / future-nested scratch data that hijacks the
       // parent sessionId — see isSessionFileForSource for the matching read-side check.
@@ -655,11 +676,17 @@ function walkDir(
   }
 }
 
-function shouldTraverseGeminiDir(parentDir: string, fullPath: string, entryName: string): boolean {
-  if (entryName === 'chats') return true
-  if (basename(parentDir) === 'tmp') return true
-  if (/(?:^|\/)chats(?:\/|$)/.test(parentDir)) return true
-  return existsSync(join(fullPath, 'chats'))
+function loadAntigravitySummaryIndexes(
+  files: Array<{ path: string; source: SessionSource }>,
+): Map<string, Map<string, AntigravitySummaryMeta>> {
+  const byDb = new Map<string, Map<string, AntigravitySummaryMeta>>()
+  for (const file of files) {
+    if (file.source !== 'antigravity') continue
+    const dbPath = getAntigravitySummaryDbPath(file.path)
+    if (!dbPath || byDb.has(dbPath)) continue
+    byDb.set(dbPath, loadAntigravitySummaryIndex(dbPath))
+  }
+  return byDb
 }
 
 /** Index codex rollouts by thread: `subagentsByParent` answers "which child
@@ -748,10 +775,10 @@ function resolveProject(
     return { slug, displayPath, displayName }
   }
 
-  const projectIdentifier = dirname(filePath).split('/').at(-2) ?? 'gemini'
-  const displayPath = cwd || projectIdentifier
+  // antigravity
+  const displayPath = cwd || home
   const parts = displayPath.split('/').filter(Boolean)
-  const displayName = parts[parts.length - 1] ?? projectIdentifier
-  const slug = cwd ? displayPath.replace(/^\//, '').replace(/\//g, '-') : projectIdentifier
-  return { slug: slug || projectIdentifier, displayPath, displayName }
+  const displayName = parts[parts.length - 1] ?? 'antigravity'
+  const slug = displayPath.replace(/^\//, '').replace(/\//g, '-') || 'default'
+  return { slug, displayPath, displayName }
 }

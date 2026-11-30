@@ -31,40 +31,14 @@ describe('getSessionRoots', () => {
     expect(getSessionRoots('claude')).toEqual([join(workProfile, 'projects'), personalProjects])
   })
 
-  test('should normalize configured Gemini home paths to the temp directory root', () => {
-    const baseDir = mkdtempSync(join(tmpdir(), 'spool-gemini-source-paths-'))
-    const geminiHome = join(baseDir, '.gemini')
+  test('should normalize explicit Antigravity home overrides to the brain root', () => {
+    const baseDir = mkdtempSync(join(tmpdir(), 'spool-antigravity-override-'))
     tempDirs.push(baseDir)
 
-    mkdirSync(join(geminiHome, 'tmp', 'workspace', 'chats'), { recursive: true })
-    vi.stubEnv('GEMINI_CLI_HOME', baseDir)
+    mkdirSync(join(baseDir, 'brain', 'conv-1', '.system_generated', 'logs'), { recursive: true })
+    vi.stubEnv('SPOOL_ANTIGRAVITY_DIR', baseDir)
 
-    expect(getSessionRoots('gemini')).toEqual([join(geminiHome, 'tmp')])
-  })
-
-  test('should normalize explicit Gemini CLI home overrides to the chats temp root', () => {
-    const baseDir = mkdtempSync(join(tmpdir(), 'spool-gemini-override-'))
-    const geminiHome = join(baseDir, '.gemini')
-    tempDirs.push(baseDir)
-
-    mkdirSync(join(geminiHome, 'tmp', 'workspace', 'chats'), { recursive: true })
-    vi.stubEnv('SPOOL_GEMINI_DIR', baseDir)
-
-    expect(getSessionRoots('gemini')).toEqual([join(geminiHome, 'tmp')])
-  })
-
-  test('does not re-nest the Gemini root when a workspace directory is named "tmp"', () => {
-    const baseDir = mkdtempSync(join(tmpdir(), 'spool-gemini-tmp-tmp-'))
-    const geminiHome = join(baseDir, '.gemini')
-    tempDirs.push(baseDir)
-
-    // Running gemini-cli inside a directory whose basename is "tmp" creates a
-    // workspace folder at <home>/.gemini/tmp/tmp — the root must stay at tmp/.
-    mkdirSync(join(geminiHome, 'tmp', 'tmp', 'chats'), { recursive: true })
-    mkdirSync(join(geminiHome, 'tmp', 'workspace', 'chats'), { recursive: true })
-    vi.stubEnv('GEMINI_CLI_HOME', baseDir)
-
-    expect(getSessionRoots('gemini')).toEqual([join(geminiHome, 'tmp')])
+    expect(getSessionRoots('antigravity')).toEqual([join(baseDir, 'brain')])
   })
 
   test('should normalize pi home overrides to the agent sessions directory', () => {
@@ -97,18 +71,19 @@ describe('detectSessionSource', () => {
 
     const claudeRoot = join(baseDir, 'claude-work', 'projects')
     const codexRoot = join(baseDir, 'codex-personal', 'sessions')
-    const geminiRoot = join(baseDir, 'gemini', 'tmp')
+    const antigravityRoot = join(baseDir, 'antigravity', 'brain')
     const opencodeRoot = join(baseDir, 'opencode')
     mkdirSync(join(claudeRoot, 'project-a'), { recursive: true })
     mkdirSync(join(codexRoot, '2026', '03', '29'), { recursive: true })
-    mkdirSync(join(geminiRoot, 'workspace', 'chats'), { recursive: true })
+    mkdirSync(join(antigravityRoot, 'conv-1', '.system_generated', 'logs'), { recursive: true })
     mkdirSync(opencodeRoot, { recursive: true })
 
     const sourceRoots = {
       claude: [claudeRoot],
       codex: [codexRoot],
-      gemini: [geminiRoot],
+      antigravity: [antigravityRoot],
       opencode: [opencodeRoot],
+      pi: [join(baseDir, 'pi-empty')],
     } as const
 
     expect(detectSessionSource(join(claudeRoot, 'project-a', 'session.jsonl'), sourceRoots)).toBe(
@@ -119,10 +94,10 @@ describe('detectSessionSource', () => {
     ).toBe('codex')
     expect(
       detectSessionSource(
-        join(geminiRoot, 'workspace', 'chats', 'session-2026-04-08T00-00-deadbeef.json'),
+        join(antigravityRoot, 'conv-1', '.system_generated', 'logs', 'transcript.jsonl'),
         sourceRoots,
       ),
-    ).toBe('gemini')
+    ).toBe('antigravity')
     expect(detectSessionSource(join(opencodeRoot, 'opencode.db'), sourceRoots)).toBe('opencode')
     expect(
       detectSessionSource(join(baseDir, 'other', 'session.jsonl'), sourceRoots),
@@ -144,7 +119,7 @@ describe('detectSessionSource', () => {
     const sourceRoots = {
       claude: [claudeRoot],
       codex: [join(baseDir, 'codex-empty')],
-      gemini: [join(baseDir, 'gemini-empty')],
+      antigravity: [join(baseDir, 'antigravity-empty')],
     } as const
 
     // Top-level session: indexed as claude.
@@ -192,7 +167,7 @@ describe('detectSessionSource', () => {
     const sourceRoots = {
       claude: [claudeRoot],
       codex: [codexRoot],
-      gemini: [join(baseDir, 'gemini-empty')],
+      antigravity: [join(baseDir, 'antigravity-empty')],
     } as const
 
     // Slug with "subagents" substring must still classify as claude.
@@ -213,37 +188,27 @@ describe('detectSessionSource', () => {
     ).toBe('codex')
   })
 
-  test('accepts Gemini JSONL sessions and skips a legacy .json with a migrated .jsonl sibling', () => {
-    const baseDir = mkdtempSync(join(tmpdir(), 'spool-gemini-jsonl-'))
+  test('accepts Antigravity transcript.jsonl and ignores transcript_full.jsonl and chunks', () => {
+    const baseDir = mkdtempSync(join(tmpdir(), 'spool-antigravity-detect-'))
     tempDirs.push(baseDir)
 
-    const geminiRoot = join(baseDir, 'gemini', 'tmp')
-    const chatsDir = join(geminiRoot, 'workspace', 'chats')
-    mkdirSync(chatsDir, { recursive: true })
+    const antigravityRoot = join(baseDir, 'antigravity', 'brain')
+    const logsDir = join(antigravityRoot, 'conv-1', '.system_generated', 'logs')
+    mkdirSync(join(logsDir, 'chunks', 'transcript'), { recursive: true })
 
     const sourceRoots = {
       claude: [join(baseDir, 'claude-empty')],
       codex: [join(baseDir, 'codex-empty')],
-      gemini: [geminiRoot],
+      antigravity: [antigravityRoot],
       opencode: [join(baseDir, 'opencode-empty')],
+      pi: [join(baseDir, 'pi-empty')],
     } as const
 
-    // New JSONL format is a gemini session.
-    const jsonlOnly = join(chatsDir, 'session-2026-04-08T00-00-aaaaaaaa.jsonl')
-    writeFileSync(jsonlOnly, '')
-    expect(detectSessionSource(jsonlOnly, sourceRoots)).toBe('gemini')
-
-    // A lone legacy .json is still indexed.
-    const jsonOnly = join(chatsDir, 'session-2026-04-08T00-00-bbbbbbbb.json')
-    writeFileSync(jsonOnly, '')
-    expect(detectSessionSource(jsonOnly, sourceRoots)).toBe('gemini')
-
-    // Resume-migration leaves the stale .json next to the live .jsonl with the
-    // same sessionId; only the .jsonl may be indexed or the two files clobber
-    // each other's session row on every scan.
-    writeFileSync(`${jsonOnly}l`, '')
-    expect(detectSessionSource(jsonOnly, sourceRoots)).toBeUndefined()
-    expect(detectSessionSource(`${jsonOnly}l`, sourceRoots)).toBe('gemini')
+    expect(detectSessionSource(join(logsDir, 'transcript.jsonl'), sourceRoots)).toBe('antigravity')
+    expect(detectSessionSource(join(logsDir, 'transcript_full.jsonl'), sourceRoots)).toBeUndefined()
+    expect(
+      detectSessionSource(join(logsDir, 'chunks', 'transcript', '00000000.jsonl'), sourceRoots),
+    ).toBeUndefined()
   })
 })
 
@@ -258,7 +223,7 @@ describe('detectSessionSource — pi', () => {
     const sourceRoots = {
       claude: [join(baseDir, 'claude-empty')],
       codex: [join(baseDir, 'codex-empty')],
-      gemini: [join(baseDir, 'gemini-empty')],
+      antigravity: [join(baseDir, 'antigravity-empty')],
       opencode: [join(baseDir, 'opencode-empty')],
       pi: [piRoot],
     } as const
@@ -290,12 +255,11 @@ describe('detectSessionSource — pi', () => {
 })
 
 describe('getSessionWatchPatterns', () => {
-  test('watches both legacy .json and JSONL Gemini session files', () => {
-    const geminiRoot = join('/tmp', 'gemini', 'tmp')
+  test('watches Antigravity transcript.jsonl files', () => {
+    const antigravityRoot = join('/tmp', 'antigravity', 'brain')
 
-    expect(getSessionWatchPatterns('gemini', [geminiRoot])).toEqual([
-      join(geminiRoot, '**', 'session-*.json'),
-      join(geminiRoot, '**', 'session-*.jsonl'),
+    expect(getSessionWatchPatterns('antigravity', [antigravityRoot])).toEqual([
+      join(antigravityRoot, '*', '.system_generated', 'logs', 'transcript.jsonl'),
     ])
   })
 })

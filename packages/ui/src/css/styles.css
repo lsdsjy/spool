@@ -520,9 +520,9 @@
     color: var(--color-source-codex);
   }
 
-  .sp-badge--source-gemini {
-    border-color: var(--color-source-gemini);
-    color: var(--color-source-gemini);
+  .sp-badge--source-antigravity {
+    border-color: var(--color-source-antigravity);
+    color: var(--color-source-antigravity);
   }
 
   .sp-badge--source-opencode {

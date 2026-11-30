@@ -178,11 +178,11 @@ const BUILTIN_AGENT_CONFIGS: Record<string, AgentConfig> = {
       return piPath ? { PI_ACP_PI_COMMAND: piPath } : {}
     },
   },
-  gemini: {
-    name: 'Gemini CLI',
-    bin: 'gemini',
+  antigravity: {
+    name: 'Antigravity',
+    bin: 'agy',
     acpMode: 'native',
-    acpArgs: ['--acp'],
+    acpArgs: ['acp'],
   },
   kimi: {
     name: 'Kimi Code',
@@ -236,7 +236,7 @@ function agentIdToSource(agentId: string): SessionSource | null {
   if (
     agentId === 'claude' ||
     agentId === 'codex' ||
-    agentId === 'gemini' ||
+    agentId === 'antigravity' ||
     agentId === 'opencode' ||
     agentId === 'pi'
   )
@@ -1051,7 +1051,7 @@ export class AcpManager {
    */
   private buildPrompt(userQuery: string): string {
     // System instructions are wrapped in a <spool-system-prelude> marker so
-    // the parsers (claude/codex/gemini/opencode/pi) can strip them when indexing the
+    // the parsers (claude/codex/antigravity/opencode/pi) can strip them when indexing the
     // on-disk JSONL. The user's actual query is sent OUTSIDE the marker, so
     // after stripping the prelude only the bare query remains as the first
     // user message — clean derived title, clean FTS, clean session detail.
@@ -1061,7 +1061,7 @@ export class AcpManager {
       'The database is at ~/.spool/spool.db (SQLite with FTS5). You can query it directly with the `sqlite3` CLI.',
       '',
       '── Schema ──',
-      '  sources(id, name TEXT, base_path TEXT)  -- "claude", "codex", "gemini", "opencode", or "pi"',
+      '  sources(id, name TEXT, base_path TEXT)  -- "claude", "codex", "antigravity", "opencode", or "pi"',
       '  projects(id, source_id, slug, display_path, display_name, last_synced)',
       '  sessions(id, project_id, source_id, session_uuid TEXT, title TEXT, started_at TEXT, ended_at TEXT, message_count INT, has_tool_use INT)',
       '  messages(id, session_id, source_id, role TEXT, content_text TEXT, timestamp TEXT, tool_names TEXT)',
@@ -1076,7 +1076,7 @@ export class AcpManager {
       '',
       'Important:',
       "- Interpret the user's intent and decide what to search. Don't just match their exact words.",
-      '- If the user names a specific source (claude/codex/gemini/opencode/pi), only return results from that source unless they explicitly ask for cross-source search.',
+      '- If the user names a specific source (claude/codex/antigravity/opencode/pi), only return results from that source unless they explicitly ask for cross-source search.',
       '- For cross-source questions, first identify the relevant sources, then query each source separately, confirm hits or no-hits per source, and only then merge them into one answer.',
       '- For temporal queries ("what did I do recently"), use explicit date filters and be conservative when comparing times across different sources.',
       '- You may run multiple queries to find relevant information.',

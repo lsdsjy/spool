@@ -40,20 +40,20 @@ import PinIcon from './PinIcon.js'
 type SourceCounts = {
   claude: number
   codex: number
-  gemini: number
+  antigravity: number
   opencode: number
   pi: number
 }
 
 /** Sidebar order matches the agent list Spool indexes. */
-const AGENT_SOURCE_ORDER: SessionSource[] = ['claude', 'codex', 'gemini', 'opencode', 'pi']
+const AGENT_SOURCE_ORDER: SessionSource[] = ['claude', 'codex', 'antigravity', 'opencode', 'pi']
 
 function agentCounts(status?: StatusInfo | null): SourceCounts | null {
   if (!status) return null
   return {
     claude: status.claudeSessions,
     codex: status.codexSessions,
-    gemini: status.geminiSessions,
+    antigravity: status.antigravitySessions,
     opencode: status.opencodeSessions,
     pi: status.piSessions,
   }

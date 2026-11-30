@@ -414,8 +414,8 @@ describe('runAutoPublish', () => {
     expect(publishTarget(SUBSCRIPTION, 'claude')).toEqual({ visibility: 'public' })
     // Public subscriptions degrade to Link-only for providers Explore
     // does not support yet, instead of failing every pass.
-    expect(publishTarget(SUBSCRIPTION, 'gemini')).toEqual({ visibility: 'link-only' })
-    expect(publishTarget(TEAM_SUBSCRIPTION, 'gemini')).toEqual({
+    expect(publishTarget(SUBSCRIPTION, 'antigravity')).toEqual({ visibility: 'link-only' })
+    expect(publishTarget(TEAM_SUBSCRIPTION, 'antigravity')).toEqual({
       visibility: 'team',
       teamId: 'team_00000001',
     })
@@ -423,7 +423,7 @@ describe('runAutoPublish', () => {
       visibility: 'public',
       teamId: 'team_00000001',
     })
-    expect(publishTarget(TEAM_PUBLIC_SUBSCRIPTION, 'gemini')).toEqual({
+    expect(publishTarget(TEAM_PUBLIC_SUBSCRIPTION, 'antigravity')).toEqual({
       visibility: 'link-only',
       teamId: 'team_00000001',
     })

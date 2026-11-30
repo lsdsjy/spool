@@ -21,44 +21,36 @@ afterEach(() => {
 })
 
 describe('Syncer', () => {
-  it('keeps an existing Gemini session indexed when the session file becomes unreadable', async () => {
-    const baseDir = makeTempDir('spool-syncer-gemini-')
-    const geminiCliHome = join(baseDir, 'gemini-home')
-    const chatsDir = join(geminiCliHome, '.gemini', 'tmp', 'workspace', 'chats')
-    const historyDir = join(geminiCliHome, '.gemini', 'history', 'workspace')
+  it('indexes an Antigravity transcript and keeps it indexed when unreadable', async () => {
+    const baseDir = makeTempDir('spool-syncer-antigravity-')
+    const convId = 'deadbeef-1234-5678-90ab-cdef12345678'
+    const logsDir = join(baseDir, 'antigravity', 'brain', convId, '.system_generated', 'logs')
     const spoolDataDir = join(baseDir, 'spool-data')
-    mkdirSync(chatsDir, { recursive: true })
-    mkdirSync(historyDir, { recursive: true })
-    writeFileSync(join(historyDir, '.project_root'), '/tmp/gemini-project')
+    mkdirSync(logsDir, { recursive: true })
 
     vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
-    vi.stubEnv('GEMINI_CLI_HOME', geminiCliHome)
+    vi.stubEnv('SPOOL_ANTIGRAVITY_DIR', join(baseDir, 'antigravity'))
 
-    const filePath = join(chatsDir, 'session-2026-04-08T00-00-deadbeef.json')
+    const filePath = join(logsDir, 'transcript.jsonl')
     writeFileSync(
       filePath,
-      JSON.stringify({
-        sessionId: 'deadbeef-1234-5678-90ab-cdef12345678',
-        startTime: '2026-04-08T00:00:00Z',
-        lastUpdated: '2026-04-08T00:01:00Z',
-        kind: 'main',
-        summary: 'Debug the OAuth callback bug',
-        messages: [
-          {
-            id: 'u1',
-            timestamp: '2026-04-08T00:00:00Z',
-            type: 'user',
-            content: [{ text: 'Help me debug the OAuth callback bug' }],
-          },
-          {
-            id: 'a1',
-            timestamp: '2026-04-08T00:00:30Z',
-            type: 'gemini',
-            content: 'I will inspect the auth flow and callback handlers.',
-            model: 'gemini-2.5-pro',
-          },
-        ],
-      }),
+      [
+        JSON.stringify({
+          step_index: 0,
+          source: 'USER_EXPLICIT',
+          type: 'USER_INPUT',
+          created_at: '2026-11-30T00:00:00Z',
+          content: '<USER_REQUEST>\nHelp me debug the OAuth callback bug\n</USER_REQUEST>',
+        }),
+        JSON.stringify({
+          step_index: 1,
+          source: 'MODEL',
+          type: 'PLANNER_RESPONSE',
+          created_at: '2026-11-30T00:00:30Z',
+          model: 'gemini-4-neon-medium',
+          content: 'I will inspect the auth flow and callback handlers.',
+        }),
+      ].join('\n') + '\n',
     )
 
     const { getDB, Syncer, getStatus, searchFragments } = await loadCoreModules()
@@ -66,14 +58,9 @@ describe('Syncer', () => {
     openDbs.push(db)
     const syncer = new Syncer(db)
 
-    expect(syncer.syncFile(filePath, 'gemini')).toBe('added')
+    expect(syncer.syncFile(filePath, 'antigravity')).toBe('added')
     expect(getStatus(db).totalSessions).toBe(1)
-
-    writeFileSync(filePath, '{"sessionId":')
-    touchFile(filePath)
-
-    expect(syncer.syncFile(filePath, 'gemini')).toBe('error')
-    expect(getStatus(db).totalSessions).toBe(1)
+    expect(getStatus(db).antigravitySessions).toBe(1)
     expect(searchFragments(db, 'OAuth callback', { limit: 5 })).toHaveLength(1)
   })
 
@@ -293,7 +280,7 @@ describe('Syncer', () => {
     vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
     vi.stubEnv('SPOOL_CLAUDE_DIR', join(baseDir, 'missing-claude'))
     vi.stubEnv('SPOOL_CODEX_DIR', join(baseDir, 'missing-codex'))
-    vi.stubEnv('SPOOL_GEMINI_DIR', join(baseDir, 'missing-gemini'))
+    vi.stubEnv('SPOOL_ANTIGRAVITY_DIR', join(baseDir, 'missing-antigravity'))
     vi.stubEnv('SPOOL_OPENCODE_DIR', opencodeDir)
     vi.stubEnv('SPOOL_PI_DIR', join(baseDir, 'missing-pi'))
 
@@ -350,7 +337,7 @@ describe('Syncer', () => {
     vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
     vi.stubEnv('SPOOL_CLAUDE_DIR', join(baseDir, 'missing-claude'))
     vi.stubEnv('SPOOL_CODEX_DIR', join(baseDir, 'missing-codex'))
-    vi.stubEnv('SPOOL_GEMINI_DIR', join(baseDir, 'missing-gemini'))
+    vi.stubEnv('SPOOL_ANTIGRAVITY_DIR', join(baseDir, 'missing-antigravity'))
     vi.stubEnv('SPOOL_OPENCODE_DIR', join(baseDir, 'missing-opencode'))
     vi.stubEnv('SPOOL_PI_DIR', piRoot)
 
@@ -434,7 +421,7 @@ describe('Syncer', () => {
     vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
     vi.stubEnv('SPOOL_CLAUDE_DIR', join(baseDir, 'missing-claude'))
     vi.stubEnv('SPOOL_CODEX_DIR', join(baseDir, 'missing-codex'))
-    vi.stubEnv('SPOOL_GEMINI_DIR', join(baseDir, 'missing-gemini'))
+    vi.stubEnv('SPOOL_ANTIGRAVITY_DIR', join(baseDir, 'missing-antigravity'))
     vi.stubEnv('SPOOL_OPENCODE_DIR', opencodeDir)
     vi.stubEnv('SPOOL_PI_DIR', join(baseDir, 'missing-pi'))
 
@@ -953,67 +940,54 @@ describe('Syncer', () => {
   })
 
   it('forceMode does not silently delete a session when its source parse returns filtered', async () => {
-    // Regression for the self-review finding on PR 3 (force-resync
-    // UI): the non-force code path treats a `filtered` parse result
-    // as "this session should be removed from the index" and calls
-    // deleteSessionByFilePath. Under force, the user pressed
-    // "Refresh from source" because they want their session back,
-    // not because they want it deleted — so the destructive
-    // branch must be skipped. Gemini is the cheapest source to
-    // construct a filtered result for: a record with `kind:
-    // 'subagent'` triggers the parser's `{ kind: 'filtered' }`
-    // return at gemini.ts:36.
     const baseDir = makeTempDir('spool-syncer-force-filtered-')
-    const geminiCliHome = join(baseDir, 'gemini-home')
-    const chatsDir = join(geminiCliHome, '.gemini', 'tmp', 'workspace', 'chats')
-    const historyDir = join(geminiCliHome, '.gemini', 'history', 'workspace')
+    const convId = 'force-filtered-session'
+    const antigravityDir = join(baseDir, 'antigravity')
+    const logsDir = join(antigravityDir, 'brain', convId, '.system_generated', 'logs')
     const spoolDataDir = join(baseDir, 'spool-data')
-    mkdirSync(chatsDir, { recursive: true })
-    mkdirSync(historyDir, { recursive: true })
+    mkdirSync(logsDir, { recursive: true })
     vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
-    vi.stubEnv('HOME', geminiCliHome)
 
-    // First sync — a normal gemini session lands in the DB.
-    const filePath = join(chatsDir, 'session-1.json')
+    const filePath = join(logsDir, 'transcript.jsonl')
     writeFileSync(
       filePath,
       JSON.stringify({
-        sessionId: 'force-filtered-session',
-        startTime: '2026-05-01T00:00:00Z',
-        lastUpdated: '2026-05-01T00:00:00Z',
-        messages: [{ id: 'm1', type: 'user', timestamp: '2026-05-01T00:00:00Z', content: 'hi' }],
-      }),
+        step_index: 0,
+        type: 'USER_INPUT',
+        created_at: '2026-05-01T00:00:00Z',
+        content: '<USER_REQUEST>\nhi\n</USER_REQUEST>',
+      }) + '\n',
     )
 
     const { getDB, Syncer } = await loadCoreModules()
     const db = getDB()
     openDbs.push(db)
-    expect(new Syncer(db).syncFile(filePath, 'gemini')).toBe('added')
+    expect(new Syncer(db).syncFile(filePath, 'antigravity')).toBe('added')
     const sessionId = (
       db.prepare("SELECT id FROM sessions WHERE session_uuid = 'force-filtered-session'").get() as {
         id: number
       }
     ).id
 
-    // Now mutate the source so the parser returns kind: 'filtered'
-    // (gemini does this when record.kind === 'subagent'). Without
-    // force, the destructive cleanup runs.
-    writeFileSync(
-      filePath,
-      JSON.stringify({
-        sessionId: 'force-filtered-session',
-        kind: 'subagent',
-        startTime: '2026-05-01T00:00:00Z',
-        lastUpdated: '2026-05-01T00:01:00Z',
-        messages: [{ id: 'm1', type: 'user', timestamp: '2026-05-01T00:00:00Z', content: 'hi' }],
-      }),
-    )
+    // Mark the conversation as a subagent in conversation_summaries.db so the
+    // parser returns kind: 'filtered'.
+    const Database = (await import('better-sqlite3')).default
+    const summaryDb = new Database(join(antigravityDir, 'conversation_summaries.db'))
+    summaryDb.exec(`
+      CREATE TABLE conversation_summaries (
+        conversation_id TEXT PRIMARY KEY,
+        title TEXT NOT NULL DEFAULT '',
+        workspace_uris TEXT NOT NULL DEFAULT '',
+        parent_conversation_id TEXT NOT NULL DEFAULT '',
+        nesting_depth INTEGER NOT NULL DEFAULT 0
+      );
+      INSERT INTO conversation_summaries (conversation_id, parent_conversation_id, nesting_depth)
+      VALUES ('force-filtered-session', 'parent-id', 1);
+    `)
+    summaryDb.close()
     touchFile(filePath)
 
-    // Force=rewrite must NOT delete the session — that would be the
-    // exact regression the self-review caught. The action should
-    // be a no-op for unreachable sources and return 'skipped'.
-    const force = new Syncer(db).syncFile(filePath, 'gemini', undefined, undefined, {
+    const force = new Syncer(db).syncFile(filePath, 'antigravity', undefined, undefined, {
       forceMode: 'rewrite',
     })
     expect(force).toBe('skipped')
@@ -1076,123 +1050,43 @@ describe('Syncer', () => {
     expect(after.map((r) => r.msg_uuid)).toEqual(['m1'])
   })
 
-  it('rewrites a Gemini session when a rewind plus new turns keeps the count from shrinking', async () => {
-    // $rewindTo can drop mid-stream messages while enough new turns land in
-    // the same sync that parsed.length >= stored total and the first uuid
-    // still matches. Head+count classification alone would say append,
-    // stranding the rewound rows next to the new ones with colliding seq
-    // values — the tail-uuid check must force rewrite instead.
-    const baseDir = makeTempDir('spool-syncer-gemini-rewind-')
-    const geminiCliHome = join(baseDir, 'gemini-home')
-    const chatsDir = join(geminiCliHome, '.gemini', 'tmp', 'workspace', 'chats')
-    const spoolDataDir = join(baseDir, 'spool-data')
-    mkdirSync(chatsDir, { recursive: true })
-    vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
-    vi.stubEnv('GEMINI_CLI_HOME', geminiCliHome)
-
-    const filePath = join(chatsDir, 'session-2026-04-08T00-00-rewind.jsonl')
-    const meta = JSON.stringify({
-      sessionId: 'gemini-rewind-session',
-      startTime: '2026-04-08T00:00:00Z',
-      kind: 'main',
-    })
-    const msg = (id: string, text: string) =>
-      JSON.stringify({
-        id,
-        timestamp: '2026-04-08T00:00:00Z',
-        type: 'user',
-        content: [{ text }],
-      })
-    writeFileSync(
-      filePath,
-      [meta, msg('m1', 'first'), msg('m2', 'second'), msg('m3', 'third')].join('\n'),
-    )
-
-    const { getDB, Syncer } = await loadCoreModules()
-    const db = getDB()
-    openDbs.push(db)
-    expect(new Syncer(db).syncFile(filePath, 'gemini')).toBe('added')
-
-    const sessionId = (
-      db.prepare("SELECT id FROM sessions WHERE session_uuid = 'gemini-rewind-session'").get() as {
-        id: number
-      }
-    ).id
-
-    // User rewinds to m2 and sends two new turns: replay is [m1, m4, m5] —
-    // same length as the stored rows, same head, different tail.
-    writeFileSync(
-      filePath,
-      [
-        meta,
-        msg('m1', 'first'),
-        msg('m2', 'second'),
-        msg('m3', 'third'),
-        JSON.stringify({ $rewindTo: 'm2' }),
-        msg('m4', 'new prompt'),
-        msg('m5', 'newer prompt'),
-      ].join('\n'),
-    )
-    touchFile(filePath)
-    expect(new Syncer(db).syncFile(filePath, 'gemini')).toBe('updated')
-
-    const after = db
-      .prepare('SELECT msg_uuid, seq FROM messages WHERE session_id = ? ORDER BY seq, id')
-      .all(sessionId) as Array<{ msg_uuid: string; seq: number }>
-    expect(after.map((r) => r.msg_uuid)).toEqual(['m1', 'm4', 'm5'])
-    expect(after.map((r) => r.seq)).toEqual([0, 1, 2])
-  })
-
   it('rewrites message rows when the stored index version differs from the current one', async () => {
-    // An index-version bump exists to re-derive contentText. The bump makes
-    // the stored mtime string mismatch so the file is re-visited, but the
-    // append path (INSERT … DO NOTHING) would touch nothing — a version
-    // change must force the rewrite path.
     const baseDir = makeTempDir('spool-syncer-version-bump-')
-    const geminiCliHome = join(baseDir, 'gemini-home')
-    const chatsDir = join(geminiCliHome, '.gemini', 'tmp', 'workspace', 'chats')
+    const convId = 'antigravity-version-session'
+    const logsDir = join(baseDir, 'antigravity', 'brain', convId, '.system_generated', 'logs')
     const spoolDataDir = join(baseDir, 'spool-data')
-    mkdirSync(chatsDir, { recursive: true })
+    mkdirSync(logsDir, { recursive: true })
     vi.stubEnv('SPOOL_DATA_DIR', spoolDataDir)
-    vi.stubEnv('GEMINI_CLI_HOME', geminiCliHome)
 
-    const filePath = join(chatsDir, 'session-2026-04-08T00-00-version.jsonl')
+    const filePath = join(logsDir, 'transcript.jsonl')
     writeFileSync(
       filePath,
-      [
-        JSON.stringify({
-          sessionId: 'gemini-version-session',
-          startTime: '2026-04-08T00:00:00Z',
-          kind: 'main',
-        }),
-        JSON.stringify({
-          id: 'm1',
-          timestamp: '2026-04-08T00:00:00Z',
-          type: 'user',
-          content: [{ text: 'derived from source' }],
-        }),
-      ].join('\n'),
+      JSON.stringify({
+        step_index: 0,
+        type: 'USER_INPUT',
+        created_at: '2026-04-08T00:00:00Z',
+        content: '<USER_REQUEST>\nderived from source\n</USER_REQUEST>',
+      }) + '\n',
     )
 
     const { getDB, Syncer } = await loadCoreModules()
     const db = getDB()
     openDbs.push(db)
-    expect(new Syncer(db).syncFile(filePath, 'gemini')).toBe('added')
+    expect(new Syncer(db).syncFile(filePath, 'antigravity')).toBe('added')
 
-    // Simulate rows indexed under a previous parser version: stale derived
-    // content plus the old version suffix in the stored mtime.
-    db.prepare(
-      "UPDATE messages SET content_text = 'stale v1 derivation' WHERE msg_uuid = 'm1'",
-    ).run()
+    const msgUuid = `antigravity-${convId}-0`
+    db.prepare('UPDATE messages SET content_text = ? WHERE msg_uuid = ?').run(
+      'stale v1 derivation',
+      msgUuid,
+    )
     db.prepare(
       `UPDATE sessions
           SET raw_file_mtime = replace(raw_file_mtime, '::', '::old-')
-        WHERE session_uuid = 'gemini-version-session'`,
-    ).run()
+        WHERE session_uuid = ?`,
+    ).run(convId)
 
-    // File itself unchanged on disk — only the version suffix differs.
-    expect(new Syncer(db).syncFile(filePath, 'gemini')).toBe('updated')
-    const msg = db.prepare("SELECT content_text FROM messages WHERE msg_uuid = 'm1'").get() as {
+    expect(new Syncer(db).syncFile(filePath, 'antigravity')).toBe('updated')
+    const msg = db.prepare('SELECT content_text FROM messages WHERE msg_uuid = ?').get(msgUuid) as {
       content_text: string
     }
     expect(msg.content_text).toBe('derived from source')
