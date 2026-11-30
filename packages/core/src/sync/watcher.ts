@@ -50,7 +50,7 @@ export class SpoolWatcher {
   private sourceRoots: Record<SessionSource, string[]> = {
     claude: [],
     codex: [],
-    gemini: [],
+    antigravity: [],
     opencode: [],
     pi: [],
   }
@@ -75,14 +75,14 @@ export class SpoolWatcher {
     this.sourceRoots = {
       claude: getSessionRoots('claude'),
       codex: getSessionRoots('codex'),
-      gemini: getSessionRoots('gemini'),
+      antigravity: getSessionRoots('antigravity'),
       opencode: getSessionRoots('opencode'),
       pi: getSessionRoots('pi'),
     }
     const roots = [
       ...this.sourceRoots.claude,
       ...this.sourceRoots.codex,
-      ...this.sourceRoots.gemini,
+      ...this.sourceRoots.antigravity,
       ...this.sourceRoots.opencode,
       ...this.sourceRoots.pi,
     ]

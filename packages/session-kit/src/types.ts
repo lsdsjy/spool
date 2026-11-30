@@ -1,4 +1,4 @@
-export const SESSION_PROVIDERS = ['claude', 'codex', 'gemini', 'opencode', 'pi'] as const
+export const SESSION_PROVIDERS = ['claude', 'codex', 'antigravity', 'opencode', 'pi'] as const
 export type SessionProvider = (typeof SESSION_PROVIDERS)[number]
 
 export const RESUMABLE_SESSION_PROVIDERS = ['claude', 'codex'] as const
@@ -7,7 +7,7 @@ export type ResumableSessionProvider = (typeof RESUMABLE_SESSION_PROVIDERS)[numb
 export const SESSION_PROVIDER_LABELS: Record<SessionProvider, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
-  gemini: 'Gemini CLI',
+  antigravity: 'Antigravity',
   opencode: 'OpenCode',
   pi: 'Pi',
 }

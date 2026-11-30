@@ -106,8 +106,8 @@ describe('composeFromSession', () => {
     })
 
     expect(
-      composeFromSession({ ...baseSession, source: 'gemini' }, [msg(0, 'user', 'x')]).origin,
-    ).toEqual({ kind: 'agent-session', agent: 'gemini', sessionUuid: 'sess-1' })
+      composeFromSession({ ...baseSession, source: 'antigravity' }, [msg(0, 'user', 'x')]).origin,
+    ).toEqual({ kind: 'agent-session', agent: 'antigravity', sessionUuid: 'sess-1' })
 
     expect(
       composeFromSession({ ...baseSession, source: 'codex' }, [msg(0, 'user', 'x')]).origin,

@@ -1,4 +1,4 @@
-export type SessionSource = 'claude' | 'codex' | 'gemini' | 'opencode' | 'pi'
+export type SessionSource = 'claude' | 'codex' | 'antigravity' | 'opencode' | 'pi'
 export type Source = SessionSource
 export type SearchMatchType = 'fts' | 'phrase' | 'all_terms'
 
@@ -141,7 +141,7 @@ export interface StatusInfo {
   totalSessions: number
   claudeSessions: number
   codexSessions: number
-  geminiSessions: number
+  antigravitySessions: number
   opencodeSessions: number
   piSessions: number
   lastSyncedAt: string | null

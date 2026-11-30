@@ -30,6 +30,7 @@ import { getSessionResumeCommandPrefix } from '../shared/resumeCommand.js'
 import { DEFAULT_SEARCH_SORT_ORDER, type SearchSortOrder } from '../shared/searchSort.js'
 import { DEFAULT_SIDEBAR_SORT_ORDER, type SidebarSortOrder } from '../shared/sidebarSort.js'
 import { primeSecurityPrefsCache } from './api/securityPrefsCache.js'
+import AgentView from './components/AgentView.js'
 import AiAnswerCard from './components/AiAnswerCard.js'
 import AppToaster from './components/AppToaster.js'
 import AppTopBar from './components/AppTopBar.js'
@@ -37,7 +38,6 @@ import FragmentResults from './components/FragmentResults.js'
 import HubShareDialog from './components/hub-share-dialog.js'
 import LibraryLanding from './components/LibraryLanding.js'
 import ProjectView from './components/ProjectView.js'
-import AgentView from './components/AgentView.js'
 import type { ScopeValue } from './components/ScopeSelector.js'
 import { type SearchMode } from './components/SearchBar.js'
 import SearchOverlay from './components/SearchOverlay.js'
@@ -1117,7 +1117,7 @@ export default function App() {
             initialTab={settingsTab}
             claudeCount={status?.claudeSessions ?? null}
             codexCount={status?.codexSessions ?? null}
-            geminiCount={status?.geminiSessions ?? null}
+            antigravityCount={status?.antigravitySessions ?? null}
             opencodeCount={status?.opencodeSessions ?? null}
             themeEditor={themeEditor}
             onThemeEditorChange={setThemeEditor}
@@ -1377,7 +1377,7 @@ export default function App() {
           initialTab={settingsTab}
           claudeCount={status?.claudeSessions ?? null}
           codexCount={status?.codexSessions ?? null}
-          geminiCount={status?.geminiSessions ?? null}
+          antigravityCount={status?.antigravitySessions ?? null}
           opencodeCount={status?.opencodeSessions ?? null}
           themeEditor={themeEditor}
           onThemeEditorChange={setThemeEditor}

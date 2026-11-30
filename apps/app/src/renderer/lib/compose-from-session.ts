@@ -15,7 +15,7 @@ export function sessionDraftId(sessionUuid: string): string {
 const SOURCE_LABEL: Record<SessionSource, string> = {
   claude: 'Claude',
   codex: 'Codex',
-  gemini: 'Gemini',
+  antigravity: 'Antigravity',
   opencode: 'OpenCode',
   pi: 'Pi',
 }

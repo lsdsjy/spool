@@ -360,9 +360,9 @@
   color: var(--sp-source-codex);
 }
 
-.sp-badge--source-gemini {
-  border-color: var(--sp-source-gemini);
-  color: var(--sp-source-gemini);
+.sp-badge--source-antigravity {
+  border-color: var(--sp-source-antigravity);
+  color: var(--sp-source-antigravity);
 }
 
 .sp-badge--source-opencode {

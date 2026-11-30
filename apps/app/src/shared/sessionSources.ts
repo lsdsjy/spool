@@ -11,9 +11,9 @@ const SESSION_SOURCE_META = {
     color: '#4A9670',
     colorDark: '#7CC9A2',
   },
-  gemini: {
-    label: 'Gemini CLI',
-    shortLabel: 'gemini',
+  antigravity: {
+    label: 'Antigravity',
+    shortLabel: 'antigravity',
     color: '#5887D0',
     colorDark: '#8AB0E5',
   },

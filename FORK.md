@@ -10,10 +10,10 @@ here is a pull-request branch; it is "keep my own build working".
 
 ## Branches
 
-| Branch                | Base                  | Purpose                                                                                                                                              |
-| --------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`                | upstream `main`       | The fork's development branch: upstream `main` plus every local patch (core, shared packages, and the archived desktop app's source).                  |
-| `local/desktop-0.6.3` | upstream tag `v0.6.3` | Same patches, on the last base that can still be packaged. This is the branch that builds and installs `/Applications/Spool.app`.                       |
+| Branch                | Base                  | Purpose                                                                                                                               |
+| --------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`                | upstream `main`       | The fork's development branch: upstream `main` plus every local patch (core, shared packages, and the archived desktop app's source). |
+| `local/desktop-0.6.3` | upstream tag `v0.6.3` | Same patches, on the last base that can still be packaged. This is the branch that builds and installs `/Applications/Spool.app`.     |
 
 Why two branches: upstream archived `apps/app` in v0.7.0 — `pnpm-workspace.yaml` excludes
 it and the package lost its scripts and packaging dependencies. v0.6.3 is the last release
@@ -41,9 +41,14 @@ Core and shared packages:
 Desktop app (source lives on both branches; only `local/desktop-0.6.3` can build it):
 
 - **Agents section in the sidebar.** One row per provider (`Claude Code`, `Codex`,
-  `Gemini CLI`, `OpenCode`, `Pi`), ordered by most recently used, shown above Projects.
+  `Antigravity`, `OpenCode`, `Pi`), ordered by most recently used, shown above Projects.
   Selecting a row opens that provider's Sessions — across all projects — in the main
   pane (`AgentView.tsx`), with cursor pagination and the owning project on each row.
+- **Antigravity replaces Gemini CLI as a first-class source**: indexes
+  `~/.gemini/antigravity/brain/<id>/.system_generated/logs/transcript.jsonl` (and
+  `~/.gemini/antigravity-cli/brain`), enriches titles/cwds and filters subagent threads
+  from `conversation_summaries.db`, uses `agy --resume` for resume commands and `agy acp`
+  for native ACP, and drops legacy `gemini` rows on open.
 - **Pi is a first-class source in the app**: label, colour (`#A55A7A` light / `#D88AAA`
   dark, from `packages/ui/src/css/tokens.css`), and a Sources row in Settings.
 - Locale files (`sidebar.agents`, `sidebar.sessionCount`, `library.noSessions`) in all

@@ -85,7 +85,7 @@ export function runMigrations(db: Database.Database): void {
     INSERT OR IGNORE INTO sources (name, base_path) VALUES
       ('claude', '~/.claude/projects'),
       ('codex',  '~/.codex/sessions'),
-      ('gemini', '~/.gemini/tmp'),
+      ('antigravity', '~/.gemini/antigravity/brain'),
       ('opencode', '~/.local/share/opencode/opencode.db'),
       ('pi', '~/.pi/agent/sessions');
 
@@ -760,9 +760,23 @@ export function runMigrations(db: Database.Database): void {
   // behind a one-time schema migration forever.
   db.transaction(() => {
     upgradeWorktreeIdentities(db, realFs)
+    removeLegacyGeminiSource(db)
   })()
 
   recreateProjectGroupsView(db)
+}
+
+/** Drop the retired `gemini` (Gemini CLI) source and its indexed rows when
+ *  opening an existing database. Safe no-op once removed. */
+function removeLegacyGeminiSource(db: Database.Database): void {
+  const row = db.prepare(`SELECT id FROM sources WHERE name = 'gemini'`).get() as
+    | { id: number }
+    | undefined
+  if (!row) return
+  db.prepare(`DELETE FROM sync_log WHERE source_id = ?`).run(row.id)
+  db.prepare(`DELETE FROM sessions WHERE source_id = ?`).run(row.id)
+  db.prepare(`DELETE FROM projects WHERE source_id = ?`).run(row.id)
+  db.prepare(`DELETE FROM sources WHERE id = ?`).run(row.id)
 }
 
 /**

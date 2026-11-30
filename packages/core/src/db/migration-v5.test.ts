@@ -182,9 +182,9 @@ describe('migration v5 (connector subsystem removal)', () => {
     // 'connector' source row also dropped
     const sources = db.prepare('SELECT name FROM sources').all() as Array<{ name: string }>
     expect(sources.map((s) => s.name).sort()).toEqual([
+      'antigravity',
       'claude',
       'codex',
-      'gemini',
       'opencode',
       'pi',
     ])

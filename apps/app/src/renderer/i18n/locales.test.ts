@@ -174,7 +174,7 @@ describe('locale key parity vs en.json', () => {
   const KNOWN_NO_OTHER: ReadonlyArray<string> = [
     'settings.sources_count_claude',
     'settings.sources_count_codex',
-    'settings.sources_count_gemini',
+    'settings.sources_count_antigravity',
     'settings.sources_count_opencode',
     'shares.minutesAgo',
     'shares.hoursAgo',

@@ -40,20 +40,20 @@ import PinIcon from './PinIcon.js'
 type SourceCounts = {
   claude: number
   codex: number
-  gemini: number
+  antigravity: number
   opencode: number
   pi: number
 }
 
 /** Sidebar order matches the agent list Spool indexes. */
-const AGENT_SOURCE_ORDER: SessionSource[] = ['claude', 'codex', 'gemini', 'opencode', 'pi']
+const AGENT_SOURCE_ORDER: SessionSource[] = ['claude', 'codex', 'antigravity', 'opencode', 'pi']
 
 function agentCounts(status?: StatusInfo | null): SourceCounts | null {
   if (!status) return null
   return {
     claude: status.claudeSessions,
     codex: status.codexSessions,
-    gemini: status.geminiSessions,
+    antigravity: status.antigravitySessions,
     opencode: status.opencodeSessions,
     pi: status.piSessions,
   }
@@ -439,7 +439,7 @@ export default function Sidebar({
 
             {projectsOpen && (
               <div className="min-h-0 flex-1 scrollbar-none overflow-y-auto [mask-image:linear-gradient(to_bottom,black_calc(100%_-_20px),transparent)] px-2 pb-3">
-          {groups === null ? (
+                {groups === null ? (
                   <SidebarSkeleton />
                 ) : projectGroups.length === 0 && !looseGroup ? (
                   <p className="text-warm-faint dark:text-dark-muted px-2 py-3 text-xs">

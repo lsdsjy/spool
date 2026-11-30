@@ -252,7 +252,7 @@ export type BadgeVariant =
   | 'accent'
   | 'source-claude'
   | 'source-codex'
-  | 'source-gemini'
+  | 'source-antigravity'
   | 'source-opencode'
   | 'source-pi'
   | 'success'

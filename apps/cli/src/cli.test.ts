@@ -19,7 +19,7 @@ const AMBIGUOUS_SESSION_UUID = '00000000-dddd-eeee-ffff-000000000003'
 const ISOLATED_ENV = {
   SPOOL_CLAUDE_DIR: '/nonexistent/claude',
   SPOOL_CODEX_DIR: '/nonexistent/codex',
-  SPOOL_GEMINI_DIR: '/nonexistent/gemini',
+  SPOOL_ANTIGRAVITY_DIR: '/nonexistent/antigravity',
   SPOOL_OPENCODE_DIR: '/nonexistent/opencode',
   SPOOL_PI_DIR: '/nonexistent/pi',
 }

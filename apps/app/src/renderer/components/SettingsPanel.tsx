@@ -51,7 +51,7 @@ interface Props {
   initialTab?: SettingsTab
   claudeCount: number | null
   codexCount: number | null
-  geminiCount: number | null
+  antigravityCount: number | null
   opencodeCount: number | null
   themeEditor: ThemeEditorStateV1
   onThemeEditorChange: (next: ThemeEditorStateV1) => void
@@ -226,7 +226,7 @@ export default function SettingsPanel({
   initialTab = 'general',
   claudeCount,
   codexCount,
-  geminiCount,
+  antigravityCount,
   opencodeCount,
   themeEditor,
   onThemeEditorChange,
@@ -342,7 +342,7 @@ export default function SettingsPanel({
               <SourcesTab
                 claudeCount={claudeCount}
                 codexCount={codexCount}
-                geminiCount={geminiCount}
+                antigravityCount={antigravityCount}
                 opencodeCount={opencodeCount}
               />
             )}
@@ -563,12 +563,12 @@ function AppearanceTab({
 function SourcesTab({
   claudeCount,
   codexCount,
-  geminiCount,
+  antigravityCount,
   opencodeCount,
 }: {
   claudeCount: number | null
   codexCount: number | null
-  geminiCount: number | null
+  antigravityCount: number | null
   opencodeCount: number | null
 }) {
   const { t } = useTranslation()
@@ -586,9 +586,9 @@ function SourcesTab({
           count={codexCount}
         />
         <BuiltInSource
-          name={getSessionSourceLabel('gemini')}
-          color={getSessionSourceColor('gemini')}
-          count={geminiCount}
+          name={getSessionSourceLabel('antigravity')}
+          color={getSessionSourceColor('antigravity')}
+          count={antigravityCount}
         />
         <BuiltInSource
           name={getSessionSourceLabel('opencode')}

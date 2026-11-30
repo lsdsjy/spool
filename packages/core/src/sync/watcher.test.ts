@@ -28,18 +28,18 @@ function makeTempRoots() {
   tempDirs.push(baseDir)
   const claudeRoot = join(baseDir, 'claude', 'projects')
   const codexRoot = join(baseDir, 'codex', 'sessions')
-  const geminiRoot = join(baseDir, 'gemini', 'tmp')
+  const antigravityRoot = join(baseDir, 'antigravity', 'brain')
   const opencodeRoot = join(baseDir, 'opencode')
   mkdirSync(join(claudeRoot, 'project-a'), { recursive: true })
   mkdirSync(join(codexRoot, '2026', '04', '20'), { recursive: true })
-  mkdirSync(join(geminiRoot, 'workspace', 'chats'), { recursive: true })
+  mkdirSync(join(antigravityRoot, 'conv-1', '.system_generated', 'logs'), { recursive: true })
   mkdirSync(opencodeRoot, { recursive: true })
   vi.stubEnv('SPOOL_CLAUDE_DIR', claudeRoot)
   vi.stubEnv('SPOOL_CODEX_DIR', codexRoot)
-  vi.stubEnv('SPOOL_GEMINI_DIR', join(baseDir, 'gemini'))
+  vi.stubEnv('SPOOL_ANTIGRAVITY_DIR', join(baseDir, 'antigravity'))
   vi.stubEnv('SPOOL_OPENCODE_DIR', opencodeRoot)
   vi.stubEnv('SPOOL_PI_DIR', join(baseDir, 'pi'))
-  return { baseDir, claudeRoot, codexRoot, geminiRoot, opencodeRoot }
+  return { baseDir, claudeRoot, codexRoot, antigravityRoot, opencodeRoot }
 }
 
 interface SyncCall {
@@ -151,28 +151,29 @@ describe('SpoolWatcher', () => {
     for (const c of calls) expect(c.path).toBe(filePath)
   })
 
-  test('detects codex, gemini, and opencode sources', async () => {
-    const { codexRoot, geminiRoot, opencodeRoot } = makeTempRoots()
+  test('detects codex, antigravity, and opencode sources', async () => {
+    const { codexRoot, antigravityRoot, opencodeRoot } = makeTempRoots()
     const { syncer, calls } = makeStubSyncer()
     await startWatcher(syncer)
 
     const codexFile = join(codexRoot, '2026', '04', '20', 'rollout.jsonl')
-    const geminiFile = join(
-      geminiRoot,
-      'workspace',
-      'chats',
-      'session-2026-04-20T00-00-deadbeef.json',
+    const antigravityFile = join(
+      antigravityRoot,
+      'conv-1',
+      '.system_generated',
+      'logs',
+      'transcript.jsonl',
     )
     const opencodeFile = join(opencodeRoot, 'opencode.db')
     writeFileSync(codexFile, '{}\n')
-    writeFileSync(geminiFile, '{}')
+    writeFileSync(antigravityFile, '{}\n')
     writeFileSync(opencodeFile, '')
 
     await waitFor(() => calls.length >= 3, 3000)
 
     const sources = new Set(calls.map((c) => c.source))
     expect(sources.has('codex')).toBe(true)
-    expect(sources.has('gemini')).toBe(true)
+    expect(sources.has('antigravity')).toBe(true)
     expect(sources.has('opencode')).toBe(true)
   })
 
